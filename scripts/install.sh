@@ -69,15 +69,31 @@ if ! docker info >/dev/null 2>&1; then
   $SUDO systemctl start docker 2>/dev/null || $SUDO service docker start 2>/dev/null || true
 fi
 
-echo "[4/5] Verificando suporte Binder no kernel..."
+echo "[4/5] Verificando e preparando suporte Binder no kernel ($(uname -r))..."
 if [[ ! -e /dev/binder && ! -d /dev/binderfs ]]; then
-  if modinfo binder_linux >/dev/null 2>&1; then
-    $SUDO modprobe binder_linux devices="binder,hwbinder,vndbinder" || true
+  if ! modinfo binder_linux >/dev/null 2>&1 && command -v apt-get >/dev/null 2>&1; then
+    EXTRA_PKG="linux-modules-extra-$(uname -r)"
+    if apt-cache show "$EXTRA_PKG" >/dev/null 2>&1; then
+      echo "Instalando pacote $EXTRA_PKG para habilitar o módulo binder_linux..."
+      $SUDO apt-get update -y
+      $SUDO apt-get install -y "$EXTRA_PKG"
+    fi
   fi
+
+  if modinfo binder_linux >/dev/null 2>&1; then
+    $SUDO modprobe binder_linux devices="binder,hwbinder,vndbinder" || $SUDO modprobe binder_linux || true
+  fi
+
   if [[ ! -e /dev/binder ]] && grep -q binder /proc/filesystems; then
     $SUDO mkdir -p /dev/binderfs
     $SUDO mount -t binder binder /dev/binderfs || true
   fi
+fi
+
+if [[ ! -e /dev/binder && ! -e /dev/binderfs/binder ]]; then
+  echo "ERRO: Não foi possível disponibilizar /dev/binder nem /dev/binderfs/binder neste kernel ($(uname -r))."
+  echo "Verifique se linux-modules-extra-$(uname -r) contém binder_linux ou utilize a alternativa em docker/docker-compose.software.yml."
+  exit 3
 fi
 
 if [[ "$PSI_OK" != "true" ]]; then

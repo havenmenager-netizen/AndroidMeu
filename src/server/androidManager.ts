@@ -262,6 +262,7 @@ export async function getAndroidStatus(): Promise<AndroidRuntimeStatus> {
 }
 
 function buildComposeEnv(config: RuntimeConfig): Record<string, string> {
+  const [width = '720', height = '1280'] = config.resolution.split('x');
   return {
     ANDROID_CONTAINER_NAME: config.containerName,
     REDROID_IMAGE: config.image,
@@ -270,6 +271,8 @@ function buildComposeEnv(config: RuntimeConfig): Record<string, string> {
     ANDROID_ADB_PORT: String(config.adbPort),
     REDROID_GPU_MODE: config.gpuMode,
     ANDROID_RESOLUTION: config.resolution,
+    ANDROID_WIDTH: width,
+    ANDROID_HEIGHT: height,
     ANDROID_DPI: String(config.dpi),
     ANDROID_FPS: String(config.fps),
     ANDROID_DATA_DIR,

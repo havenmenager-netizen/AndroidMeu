@@ -1,0 +1,25 @@
+# Alternativa de fallback por software (SEM KVM) caso Redroid não seja compatível.
+# ATENÇÃO: Emulação QEMU sem KVM apresenta desempenho severamente reduzido e
+# requer pelo menos 4 GB de RAM e 12 GB livres em disco, além de Docker daemon ativo.
+
+services:
+  android-software-emulator:
+    image: budtmo/docker-android:emulator_11.0
+    container_name: android-cloud-software-emu
+    restart: unless-stopped
+    mem_limit: ${ANDROID_RAM_LIMIT:-4g}
+    cpus: ${ANDROID_CPU_LIMIT:-2}
+    environment:
+      EMULATOR_DEVICE: "Samsung Galaxy S10"
+      WEB_VNC: "true"
+      APPIUM: "false"
+      EMULATOR_ADDITIONAL_ARGS: "-no-accel -gpu swiftshader_indirect -no-audio"
+    ports:
+      - "127.0.0.1:6080:6080"
+      - "127.0.0.1:5555:5555"
+    volumes:
+      - android_software_data:/home/androidusr
+
+volumes:
+  android_software_data:
+    name: android_cloud_software_persistent_data

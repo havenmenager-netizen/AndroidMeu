@@ -1,0 +1,6 @@
+{
+  "name": "Android Cloud Automático",
+  "description": "Sistema automatizado de diagnóstico, provisionamento Redroid/Docker e acesso remoto via navegador para Android em nuvem Linux.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

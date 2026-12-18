@@ -1,0 +1,54 @@
+services:
+  redroid:
+    image: ${REDROID_IMAGE:-redroid/redroid:13.0.0-latest}
+    container_name: ${ANDROID_CONTAINER_NAME:-android-cloud-redroid}
+    privileged: true
+    restart: unless-stopped
+    mem_limit: ${ANDROID_RAM_LIMIT:-4g}
+    cpus: ${ANDROID_CPU_LIMIT:-2}
+    shm_size: 1g
+    ports:
+      - "127.0.0.1:${ANDROID_ADB_PORT:-5555}:5555"
+    volumes:
+      - android_cloud_data:/data
+    command:
+      - androidboot.redroid_width=${ANDROID_WIDTH:-720}
+      - androidboot.redroid_height=${ANDROID_HEIGHT:-1280}
+      - androidboot.redroid_dpi=${ANDROID_DPI:-320}
+      - androidboot.redroid_fps=${ANDROID_FPS:-30}
+      - androidboot.redroid_gpu_mode=${REDROID_GPU_MODE:-guest}
+    healthcheck:
+      test: ["CMD-SHELL", "getprop sys.boot_completed | grep -q 1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  control-panel:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: android-cloud-panel
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      ADMIN_PASSCODE: ${ADMIN_PASSCODE:-}
+      ANDROID_CONTAINER_NAME: ${ANDROID_CONTAINER_NAME:-android-cloud-redroid}
+      ANDROID_ADB_HOST: redroid
+      ANDROID_ADB_PORT: 5555
+      ANDROID_RAM_LIMIT: ${ANDROID_RAM_LIMIT:-4g}
+      ANDROID_CPU_LIMIT: ${ANDROID_CPU_LIMIT:-2}
+      REDROID_GPU_MODE: ${REDROID_GPU_MODE:-guest}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - android_cloud_data:/app/data/android-data
+      - ../data/config:/app/data/config
+    depends_on:
+      - redroid
+
+volumes:
+  android_cloud_data:
+    name: android_cloud_persistent_data
